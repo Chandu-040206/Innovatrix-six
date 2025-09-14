@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subject Games - BodhaPlay</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+
+        /* --- Core Styles from Main Portal --- */
+        :root {
+            --primary-color: #4f46e5;
+            --secondary-color: #6d28d9;
+            --text-dark: #333;
+            --text-light: white;
+        }
+        body { margin: 0; font-family: "Poppins", Arial, sans-serif; color: var(--text-dark); background: linear-gradient(135deg, #e3f2fd, #f1f8ff); }
+        header { background: linear-gradient(90deg, var(--secondary-color), var(--primary-color), #06b6d4); color: white; padding: 18px 30px; font-size: 26px; font-weight: bold; text-align: center; position: relative; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+        .sidebar { position: fixed; top: 0; left: -30%; width: 30%; height: 100%; background: white; box-shadow: 2px 0 10px rgba(0,0,0,0.2); z-index: 2000; transition: left 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94); padding: 30px; box-sizing: border-box; border-radius: 0 20px 20px 0; overflow-y: auto; background-color: #f4f4f5; }
+        .sidebar.active { left: 0; }
+        .sidebar h2 { margin: 0 0 20px; color: var(--primary-color); text-align: center; }
+        .sidebar .close-btn { position: absolute; top: 15px; right: 15px; cursor: pointer; font-size: 20px; }
+        .sidebar ul { list-style-type: none; padding: 0; margin: 0; }
+        .sidebar ul li { margin: 15px 0; display: flex; align-items: center; gap: 10px; font-weight: 500; padding: 10px; border-radius: 10px; transition: background 0.3s; cursor: pointer; }
+        .sidebar ul li:hover { background: #e4e4e7; }
+        .profile-photo-wrapper { position: relative; width: 90px; height: 90px; margin: 0 auto 15px; }
+        .profile-photo-wrapper img { width: 90px; height: 90px; border-radius: 50%; border: 3px solid var(--primary-color); box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+        .profile-button { position: absolute; top: 50%; left: 20px; transform: translateY(-50%); display: flex; align-items: center; gap: 10px; background: white; color: var(--primary-color); padding: 8px 15px; font-size: 15px; font-weight: 600; border-radius: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); cursor: pointer; z-index: 1000; text-decoration: none; }
+        h3 { margin-bottom: 25px; font-size: 24px; color: var(--primary-color); border-left: 5px solid var(--primary-color); padding-left: 10px; font-weight: 600; }
+
+        /* --- Page Specific Styles --- */
+        .main-container { padding: 25px; max-width: 1200px; margin: 0 auto; transition: filter 0.4s ease; }
+        .main-container.blur-active { filter: blur(5px); pointer-events: none; }
+
+        .city-builder-banner {
+            display: block;
+            position: relative;
+            border-radius: 20px;
+            overflow: hidden;
+            margin-bottom: 40px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s, box-shadow 0.3s;
+            text-decoration: none;
+        }
+        .city-builder-banner:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+        .city-builder-banner img {
+            width: 100%;
+            display: block;
+        }
+        .city-builder-banner .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(180deg, rgba(0, 0, 0, 0.1) 0%, rgba(0, 0, 0, 0.85) 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 30px;
+            transition: background 0.3s;
+        }
+        .city-builder-banner:hover .overlay {
+            background: linear-gradient(180deg, rgba(0, 0, 0, 0.2) 0%, rgba(0, 0, 0, 0.95) 100%);
+        }
+        .city-builder-banner h2 {
+            color: white;
+            font-size: 2.5rem;
+            margin: 0;
+            text-shadow: 2px 2px 8px rgba(0,0,0,0.8);
+        }
+         .city-builder-banner p {
+            color: #ddd;
+            font-size: 1.1rem;
+            margin: 5px 0 0 0;
+        }
+
+        .game-tabs { display: flex; gap: 10px; border-bottom: 2px solid #ddd; margin-bottom: 25px; }
+        .tab-btn { padding: 10px 20px; cursor: pointer; border: none; background: none; font-family: "Poppins", sans-serif; font-size: 1rem; font-weight: 600; color: #555; border-bottom: 3px solid transparent; transition: all 0.2s ease; }
+        .tab-btn.active { color: var(--primary-color); border-bottom-color: var(--primary-color); }
+
+        .tab-content { display: none; animation: fadeIn 0.5s; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+        .game-card { background: white; border-radius: 15px; box-shadow: 0 8px 25px rgba(0,0,0,0.1); overflow: hidden; display: flex; flex-direction: column; }
+        .game-card-content { padding: 20px; flex-grow: 1; }
+        .game-card h4 { margin-top: 0; color: #4338ca; }
+        .game-card p { font-size: 0.9rem; }
+        .game-card-footer { background: #f4f6ff; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; }
+        .level-tag { font-size: 0.8rem; font-weight: 600; padding: 5px 12px; border-radius: 15px; background-color: #eef2ff; color: var(--primary-color); }
+        .play-btn { background: var(--primary-color); color: white; padding: 8px 18px; border-radius: 8px; text-decoration: none; font-weight: 500; transition: background 0.2s; }
+        .play-btn:hover { background: var(--secondary-color); }
+    </style>
+</head>
+<body>
+<!-- Sidebar -->
+<div id="sidebar" class="sidebar">
+  <div class="close-btn" onclick="toggleSidebar()">❌</div>
+  <div class="profile-photo-wrapper"> <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png" alt="Profile Icon"></div>
+  <h2>Chandu</h2>
+  <ul>
+    <li><img src="https://cdn-icons-png.flaticon.com/512/1828/1828970.png"> Personal Information</li>
+    <li><img src="https://cdn-icons-png.flaticon.com/512/3135/3135768.png"> Grade <select><option>Grade 9</option></select></li>
+    <li><a href="bodhaplay_login.html" style="text-decoration:none; color:inherit; display:flex; align-items:center; gap:10px;"><img src="https://cdn-icons-png.flaticon.com/512/1828/1828490.png"> Logout</a></li>
+  </ul>
+</div>
+
+<!-- Header -->
+<header>
+  <a href="bodha_portal.html" id="profileButton" class="profile-button">⬅️ Back to Portal</a>
+  🎓 BodhaPlay Game Zone
+</header>
+
+<!-- Main Game Content -->
+<main class="main-container" id="mainContainer">
+    <h3>🎮 Subject-wise Educational Games</h3>
+    <div class="game-tabs">
+        <button class="tab-btn active" data-tab="citybuilder">Academic City Builder</button>
+        <button class="tab-btn" data-tab="math">Mathematics</button>
+        <button class="tab-btn" data-tab="science">Science</button>
+        <button class="tab-btn" data-tab="language">Language</button>
+        <button class="tab-btn" data-tab="social">Social Studies</button>
+        <button class="tab-btn" data-tab="digital">Digital Skills</button>
+    </div>
+
+    <!-- Academic City Builder Tab -->
+    <div id="citybuilder" class="tab-content active">
+        <div class="game-grid">
+            <div class="game-card">
+                <div class="game-card-content">
+                    <h4>Academic City Builder</h4>
+                    <p>Complete chapters from your syllabus to earn resources and build a magnificent city from the ground up!</p>
+                </div>
+                <div class="game-card-footer">
+                    <span class="level-tag">Grades 6-12</span>
+                    <a href="academic-city-builder.html" class="play-btn">Play Now</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mathematics Tab -->
+    <div id="math" class="tab-content">
+        <div class="game-grid">
+            <div class="game-card">
+                <div class="game-card-content"><h4>Treasure Hunt with Equations</h4><p>Each equation you solve reveals a clue to the next step in an exciting treasure hunt adventure.</p></div>
+                <div class="game-card-footer"><span class="level-tag">Grades 7-10</span><a href="#" class="play-btn">Play Now</a></div>
+            </div>
+            <div class="game-card">
+                <div class="game-card-content"><h4>Mental Math Race</h4><p>Face off against the clock in quick-fire challenges covering addition, algebra, and ratios.</p></div>
+                <div class="game-card-footer"><span class="level-tag">Grades 6-12</span><a href="#" class="play-btn">Play Now</a></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Science Tab -->
+    <div id="science" class="tab-content">
+        <div class="game-grid">
+             <div class="game-card">
+                <div class="game-card-content"><h4>Periodic Table Battleship</h4><p>A classic game with a chemical twist. Place your elements and find your opponent's before they find yours!</p></div>
+                <div class="game-card-footer"><span class="level-tag">Grades 8-12</span><a href="#" class="play-btn">Play Now</a></div>
+            </div>
+             <div class="game-card">
+                <div class="game-card-content"><h4>Human Body Puzzle</h4><p>Learn about human anatomy by correctly assembling the different organ systems in their correct positions.</p></div>
+                <div class="game-card-footer"><span class="level-tag">Grades 6-9</span><a href="#" class="play-btn">Play Now</a></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Language Tab -->
+    <div id="language" class="tab-content">
+         <div class="game-grid">
+            <div class="game-card">
+                <div class="game-card-content"><h4>Word Building Chain</h4><p>A fun and fast-paced game. The last letter of the previous word must be the first letter of your new word.</p></div>
+                <div class="game-card-footer"><span class="level-tag">Grades 6-12</span><a href="#" class="play-btn">Play Now</a></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Social Studies Tab -->
+    <div id="social" class="tab-content">
+        <div class="game-grid">
+            <div class="game-card">
+                <div class="game-card-content"><h4>History Timeline Race</h4><p>How well do you know your history? Arrange major historical events in the correct chronological sequence.</p></div>
+                <div class="game-card-footer"><span class="level-tag">Grades 7-12</span><a href="#" class="play-btn">Play Now</a></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Digital & Logical Skills Tab -->
+    <div id="digital" class="tab-content">
+        <div class="game-grid">
+            <div class="game-card">
+                <div class="game-card-content"><h4>Reasoning Puzzles</h4><p>Challenge your mind by finding patterns, solving sequences, and flexing your logical thinking skills.</p></div>
+                <div class="game-card-footer"><span class="level-tag">Grades 6-12</span><a href="#" class="play-btn">Play Now</a></div>
+            </div>
+            <div class="game-card">
+                <div class="game-card-content"><h4>Strategic Chess</h4><p>Play the classic game of chess to improve your strategic planning and foresight.</p></div>
+                <div class="game-card-footer"><span class="level-tag">All Grades</span><a href="#" class="play-btn">Play Now</a></div>
+            </div>
+        </div>
+    </div>
+</main>
+  
+<script>
+    // --- Core Scripts ---
+    const profileButton = document.getElementById('profileButton');
+    const sidebar = document.getElementById('sidebar');
+    const mainContainer = document.getElementById('mainContainer');
+
+    function toggleSidebar() {
+        sidebar.classList.toggle('active');
+        mainContainer.classList.toggle('blur-active');
+    }
+    // The "Back" button doesn't toggle the sidebar, but we need the function for potential future use.
+    // If you add a profile button back, you can add its event listener here.
+
+    // --- Tab Switching Logic ---
+    const tabs = document.querySelectorAll('.tab-btn');
+    const tabContents = document.querySelectorAll('.tab-content');
+
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            tabs.forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            tabContents.forEach(content => {
+                content.classList.remove('active');
+                if (content.id === tab.dataset.tab) {
+                    content.classList.add('active');
+                }
+            });
+        });
+    });
+</script>
+</body>
+</html>
+
+
+

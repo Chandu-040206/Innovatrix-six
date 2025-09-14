@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Academic City Builder - BodhaPlay</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+        
+        :root {
+            --primary-color: #4f46e5;
+            --grass-dark: #10b981;
+            --text-dark: #333;
+            --text-light: white;
+        }
+
+        /* --- Core Page & Animation Styles --- */
+        * { box-sizing: border-box; }
+        body { 
+            margin: 0; 
+            font-family: "Poppins", Arial, sans-serif; 
+            color: var(--text-dark); 
+            background-color: #d1e6ff;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+        
+        /* --- Game UI Layout --- */
+        .game-ui-container { position: relative; width: 100%; height: 100%; }
+        .top-bar { position: absolute; top: 15px; left: 15px; right: 15px; display: flex; justify-content: space-between; align-items: center; z-index: 10; gap: 10px; }
+        .bottom-bar { position: absolute; bottom: 15px; left: 50%; transform: translateX(-50%); display: flex; gap: 15px; z-index: 10; }
+        
+        #game-world {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('/home/user/Downloads/WhatsApp Image 2025-09-14 at 12.46.35 PM.jpeg');
+            background-size: cover;
+            background-position: center;
+            cursor: not-allowed;
+            overflow: hidden;
+        }
+        #game-world.build-mode { cursor: pointer; }
+
+        /* --- UI Components --- */
+        .ui-card { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(5px); border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); padding: 10px 15px; display: flex; align-items: center; gap: 10px; }
+        .resource-display { font-size: 1.1rem; font-weight: 600; }
+        .resource-display span { vertical-align: middle; }
+        .resource-display .value { transition: transform 0.2s; display: inline-block; }
+        .resource-display .value.updated { transform: scale(1.2); color: var(--grass-dark); }
+        .action-btn { padding: 12px 25px; font-family: "Poppins", sans-serif; font-size: 1.1rem; border: none; background: var(--primary-color); color: var(--text-light); border-radius: 12px; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        .action-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.2); }
+        .action-btn:disabled { background: #9ca3af; cursor: not-allowed; }
+        .mute-btn { background: none; border: none; cursor: pointer; font-size: 1.5rem; }
+
+        /* --- Headline --- */
+        .game-headline {
+            position: absolute;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 5;
+            color: white;
+            font-size: 2.5rem;
+            font-weight: 700;
+            text-shadow: 2px 2px 8px rgba(0,0,0,0.8);
+            text-align: center;
+            pointer-events: none;
+        }
+
+        /* --- Building Styles --- */
+        .placed-building {
+            position: absolute;
+            width: 60px; /* Adjust size as needed */
+            height: 60px;
+            background-size: contain;
+            background-position: center;
+            background-repeat: no-repeat;
+            animation: placeBuildingAnim 0.3s ease-out;
+            pointer-events: none; /* Buildings are not clickable */
+        }
+        @keyframes placeBuildingAnim { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        .construction-site {
+             position: absolute;
+             width: 60px;
+             height: 60px;
+             background-image: url('https://cdn-icons-png.flaticon.com/512/1534/1534947.png');
+             background-size: contain;
+             background-position: center;
+             background-repeat: no-repeat;
+             animation: constructionAnim 1.5s infinite linear;
+        }
+        @keyframes constructionAnim { 0% { transform: rotate(0deg) scale(1); } 50% { transform: scale(1.1); } 100% { transform: rotate(360deg) scale(1); } }
+
+        /* --- Modal & Notification Styles --- */
+        .modal { display: none; position: fixed; z-index: 1001; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.6); backdrop-filter: blur(5px); animation: fadeIn 0.3s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .modal-content { background-color: #fefefe; margin: 10% auto; padding: 25px; border: none; width: 90%; max-width: 600px; border-radius: 15px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .modal-header h3 { border-left: none; padding-left: 0; }
+        .close-btn { color: #aaa; font-size: 28px; font-weight: bold; cursor: pointer; }
+        .option-btn { width: 100%; padding: 12px; margin-top: 10px; font-family: "Poppins", sans-serif; font-size: 1rem; border: 2px solid #eef2ff; background: #f9fafb; border-radius: 8px; cursor: pointer; text-align: left; transition: all 0.2s; }
+        .option-btn:hover:not(:disabled) { background: #eef2ff; border-color: var(--primary-color); }
+        .option-btn:disabled { cursor: not-allowed; opacity: 0.7; }
+        .option-btn.correct { background-color: #dcfce7; border-color: var(--grass-dark); }
+        .option-btn.incorrect { background-color: #fee2e2; border-color: #ef4444; }
+        
+        /* Quest & Build Menu Styles */
+        #quest-log { min-width: 300px; }
+        #quest-title { font-weight: 600; margin-bottom: 5px; }
+        #quest-progress-bar { width: 100%; height: 10px; background: #eef2ff; border-radius: 5px; overflow: hidden; }
+        #quest-progress { width: 0%; height: 100%; background: var(--primary-color); transition: width 0.3s; }
+        .building-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-top: 20px; }
+        .building-card { border: 2px solid #eef2ff; border-radius: 10px; padding: 15px; text-align: center; cursor: pointer; transition: all 0.2s; }
+        .building-card.disabled { opacity: 0.5; cursor: not-allowed; }
+        .building-card:not(.disabled):hover { border-color: var(--primary-color); background: #f4f6ff; }
+        .building-card img { width: 50px; height: 50px; }
+    </style>
+</head>
+<body>
+
+<!-- Main Game UI -->
+<div class="game-ui-container">
+    <div class="top-bar">
+        <a href="subject-games.html" class="action-btn" style="background: white; color: var(--primary-color);">⬅️ Back</a>
+        <div class="ui-card" id="quest-log">
+             <span style="font-size: 1.5rem;">🎯</span>
+             <div>
+                <div id="quest-title">Your First Quest</div>
+                <div id="quest-progress-bar"><div id="quest-progress"></div></div>
+             </div>
+        </div>
+        <div class="ui-card">
+            <div class="resource-display"><span>💡</span> <span class="value" id="knowledge-points">0</span></div>
+            <div class="resource-display"><span>🧱</span> <span class="value" id="building-materials">10</span></div>
+            <div class="resource-display"><span>🏆</span> Lv. <span id="city-level">1</span></div>
+        </div>
+        <button class="mute-btn" id="mute-btn">🔊</button>
+    </div>
+
+    <h1 class="game-headline">Complete The Chapter and Build Your City</h1>
+
+    <div id="game-world"></div>
+
+    <div class="bottom-bar">
+        <button class="action-btn" id="question-btn">❓ Answer Question</button>
+        <button class="action-btn" id="build-mode-btn">🏗️ Build</button>
+    </div>
+</div>
+
+<!-- Modals -->
+<div id="question-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="question-chapter">Chapter Name</h3>
+            <span class="close-btn" data-modal="question-modal">&times;</span>
+        </div>
+        <p id="question-text">Question text goes here.</p>
+        <div id="options-container"></div>
+    </div>
+</div>
+<div id="build-menu-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header"><h3>Build Menu</h3><span class="close-btn" data-modal="build-menu-modal">&times;</span></div>
+        <div id="building-options" class="building-options"></div>
+    </div>
+</div>
+<div id="level-up-modal" class="modal">
+    <div class="modal-content">
+        <span class="close-btn" data-modal="level-up-modal">&times;</span>
+        <h2>🎉 Level Up! 🎉</h2>
+        <p id="level-up-text">You've reached a new city level!</p>
+    </div>
+</div>
+
+<!-- Audio -->
+<audio id="bgm" loop src="https://www.chosic.com/wp-content/uploads/2021/08/The-Adventures-of-Foxy-in-the-Magical-Forest.mp3" preload="auto"></audio>
+<audio id="correct-sound" src="https://cdn.pixabay.com/audio/2022/03/10/audio_c3b09232c7.mp3" preload="auto"></audio>
+<audio id="build-sound" src="https://cdn.pixabay.com/audio/2022/01/20/audio_510101893c.mp3" preload="auto"></audio>
+
+<script>
+    // --- DOM Elements ---
+    const gameWorld = document.getElementById('game-world');
+    const knowledgePointsEl = document.getElementById('knowledge-points');
+    const buildingMaterialsEl = document.getElementById('building-materials');
+    const cityLevelEl = document.getElementById('city-level');
+    const buildModeBtn = document.getElementById('build-mode-btn');
+    const questionBtn = document.getElementById('question-btn');
+    const questTitleEl = document.getElementById('quest-title');
+    const questProgressEl = document.getElementById('quest-progress');
+    const allModals = document.querySelectorAll('.modal');
+    const closeButtons = document.querySelectorAll('.close-btn');
+
+    // Audio
+    const bgm = document.getElementById('bgm');
+    const correctSound = document.getElementById('correct-sound');
+    const buildSound = document.getElementById('build-sound');
+    const muteBtn = document.getElementById('mute-btn');
+    let isMuted = false;
+    
+    // --- Game State ---
+    let gameState = {};
+
+    // --- Game Data ---
+    const academicContent = {
+        grade9: {
+            chapters: [
+                { name: 'Science: Matter In Our Surroundings', questions: [{ text: 'Which state of matter has a definite volume but no definite shape?', options: ['Liquid', 'Solid', 'Gas'], answer: 'Liquid' }, { text: 'The process of a liquid changing into a gas is called?', options: ['Evaporation', 'Condensation', 'Freezing'], answer: 'Evaporation' }] },
+                { name: 'History: The French Revolution', questions: [{ text: 'The French Revolution began in which year?', options: ['1789', '1889', '1689'], answer: '1789' }, { text: 'What was the Bastille?', options: ['A fortress prison', 'A royal palace', 'A church'], answer: 'A fortress prison' }] },
+                { name: 'Math: Number Systems', questions: [{ text: 'Is the number 0 a rational number?', options: ['Yes', 'No', 'Sometimes'], answer: 'Yes' }, { text: 'What is the square root of 81?', options: ['9', '8', '7'], answer: '9' }] }
+            ]
+        }
+    };
+    
+    const buildings = {
+        road: { name: 'Road', cost: { materials: 1, knowledge: 0 }, unlocksAt: 1, icon: 'https://cdn-icons-png.flaticon.com/512/2933/2933869.png' },
+        residential: { name: 'House', cost: { materials: 10, knowledge: 5 }, unlocksAt: 1, icon: 'https://cdn-icons-png.flaticon.com/512/619/619153.png' },
+        commercial: { name: 'Shop', cost: { materials: 15, knowledge: 10 }, unlocksAt: 2, icon: 'https://cdn-icons-png.flaticon.com/512/3081/3081559.png' },
+        education: { name: 'School', cost: { materials: 20, knowledge: 25 }, unlocksAt: 3, icon: 'https://cdn-icons-png.flaticon.com/512/2602/2602198.png' },
+        library: { name: 'Library', cost: { materials: 30, knowledge: 50 }, unlocksAt: 4, icon: 'https://cdn-icons-png.flaticon.com/512/2972/2972160.png' },
+        hall: { name: 'City Hall', cost: { materials: 50, knowledge: 100 }, unlocksAt: 5, icon: 'https://cdn-icons-png.flaticon.com/512/826/826070.png' },
+    };
+
+    const quests = [
+        { title: 'Build Your First Road', type: 'build', target: 'road', amount: 1, reward: { materials: 5 } },
+        { title: 'Build 2 Houses', type: 'build', target: 'residential', amount: 2, reward: { knowledge: 20 } },
+        { title: 'Complete a Chapter', type: 'progress', target: 'chapter', amount: 1, reward: { materials: 20 } },
+        { title: 'Reach City Level 2', type: 'level', target: 'level', amount: 2, reward: { materials: 25, knowledge: 25}},
+    ];
+
+    // --- Game Logic ---
+    function initGame() {
+        loadState();
+        renderCity();
+        updateUI();
+        setupEventListeners();
+    }
+
+    function setupEventListeners() {
+        questionBtn.addEventListener('click', askQuestion);
+        buildModeBtn.addEventListener('click', toggleBuildMode);
+        muteBtn.addEventListener('click', toggleMute);
+        gameWorld.addEventListener('click', onWorldClick);
+        closeButtons.forEach(btn => btn.addEventListener('click', () => {
+            document.getElementById(btn.dataset.modal).style.display = 'none';
+        }));
+        window.addEventListener('click', (e) => {
+            allModals.forEach(modal => {
+                if (e.target == modal) modal.style.display = "none";
+            });
+        });
+    }
+
+    function askQuestion() {
+        const chapter = academicContent.grade9.chapters[gameState.currentChapterIndex];
+        const question = chapter.questions[gameState.questionsAnsweredInChapter];
+        
+        document.getElementById('question-chapter').textContent = chapter.name;
+        document.getElementById('question-text').textContent = question.text;
+        const optionsContainer = document.getElementById('options-container');
+        optionsContainer.innerHTML = '';
+        question.options.forEach(opt => {
+            const button = document.createElement('button');
+            button.classList.add('option-btn');
+            button.textContent = opt;
+            button.onclick = () => checkAnswer(button, opt === question.answer);
+            optionsContainer.appendChild(button);
+        });
+        document.getElementById('question-modal').style.display = 'block';
+    }
+
+    function checkAnswer(button, isCorrect) {
+        document.querySelectorAll('#options-container .option-btn').forEach(btn => btn.disabled = true);
+        
+        if (isCorrect) {
+            button.classList.add('correct');
+            playSound(correctSound);
+            gameState.knowledgePoints += 10;
+            gameState.buildingMaterials += 5;
+            gameState.academicProgress += 4;
+            gameState.questionsAnsweredInChapter++;
+        } else {
+            button.classList.add('incorrect');
+        }
+        
+        const chapter = academicContent.grade9.chapters[gameState.currentChapterIndex];
+        if (gameState.questionsAnsweredInChapter >= chapter.questions.length) {
+            gameState.currentChapterIndex = (gameState.currentChapterIndex + 1) % academicContent.grade9.chapters.length;
+            gameState.questionsAnsweredInChapter = 0;
+            checkQuestCompletion({type: 'progress', target: 'chapter'});
+        }
+        
+        checkLevelUp();
+        updateUI(true);
+        saveState();
+        setTimeout(() => document.getElementById('question-modal').style.display = 'none', 1500);
+    }
+
+    function onWorldClick(e) {
+        if (!gameState.isBuildMode || !gameState.selectedBuilding) return;
+        
+        const buildingKey = gameState.selectedBuilding;
+        const building = buildings[buildingKey];
+        
+        if (gameState.buildingMaterials >= building.cost.materials && gameState.knowledgePoints >= building.cost.knowledge) {
+            gameState.buildingMaterials -= building.cost.materials;
+            gameState.knowledgePoints -= building.cost.knowledge;
+            
+            const rect = gameWorld.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            const constructionSite = document.createElement('div');
+            constructionSite.className = 'construction-site';
+            constructionSite.style.left = `${x - 30}px`;
+            constructionSite.style.top = `${y - 30}px`;
+            gameWorld.appendChild(constructionSite);
+
+            setTimeout(() => {
+                gameWorld.removeChild(constructionSite);
+                playSound(buildSound);
+                const newBuilding = { type: buildingKey, x, y };
+                gameState.cityLayout.push(newBuilding);
+                renderBuilding(newBuilding);
+                checkQuestCompletion({type: 'build', target: buildingKey});
+                saveState();
+            }, 1500);
+            
+            updateUI();
+        }
+    }
+    
+    function checkQuestCompletion(action) {
+        if (gameState.currentQuestIndex >= quests.length) return; 
+        const quest = quests[gameState.currentQuestIndex];
+        
+        if (quest.type === 'build') {
+            gameState.questProgress = gameState.cityLayout.filter(b => b.type === quest.target).length;
+        } else if (action.type === 'level') {
+             if (gameState.cityLevel >= quest.amount) gameState.questProgress = quest.amount;
+        } else if (action.type === quest.type && action.target === quest.target) {
+            gameState.questProgress++;
+        }
+        
+        if (gameState.questProgress >= quest.amount) {
+            gameState.buildingMaterials += quest.reward.materials || 0;
+            gameState.knowledgePoints += quest.reward.knowledge || 0;
+            gameState.currentQuestIndex++;
+            gameState.questProgress = 0;
+            if (gameState.currentQuestIndex < quests.length) {
+                checkQuestCompletion({type:'none'});
+            }
+        }
+        updateUI();
+    }
+
+    function checkLevelUp() {
+        const newLevel = Math.floor(gameState.academicProgress / 25) + 1;
+        if (newLevel > gameState.cityLevel) {
+            gameState.cityLevel = newLevel;
+            let unlockedHtml = '';
+            for(const key in buildings) {
+                if(buildings[key].unlocksAt === gameState.cityLevel) {
+                    unlockedHtml += `<li>New Building Unlocked: <strong>${buildings[key].name}</strong>!</li>`;
+                }
+            }
+            document.getElementById('level-up-text').innerHTML = `You've reached City Level ${gameState.cityLevel}!<ul>${unlockedHtml}</ul>`;
+            document.getElementById('level-up-modal').style.display = 'block';
+            checkQuestCompletion({type: 'level', target: 'level', amount: gameState.cityLevel});
+        }
+    }
+    
+    function saveState() { localStorage.setItem('academicCityBuilderState', JSON.stringify(gameState)); }
+    
+    function loadState() {
+        const savedState = localStorage.getItem('academicCityBuilderState');
+        if (savedState) {
+            gameState = JSON.parse(savedState);
+        } else {
+            gameState = {
+                knowledgePoints: 0, buildingMaterials: 10, academicProgress: 0, cityLevel: 1,
+                currentChapterIndex: 0, questionsAnsweredInChapter: 0, isBuildMode: false,
+                selectedBuilding: null, cityLayout: [], currentQuestIndex: 0, questProgress: 0,
+            };
+        }
+    }
+
+    function updateUI(resourcesGained = false) {
+        if (resourcesGained) {
+            knowledgePointsEl.classList.add('updated');
+            buildingMaterialsEl.classList.add('updated');
+            setTimeout(() => {
+                knowledgePointsEl.classList.remove('updated');
+                buildingMaterialsEl.classList.remove('updated');
+            }, 300);
+        }
+        knowledgePointsEl.textContent = gameState.knowledgePoints;
+        buildingMaterialsEl.textContent = gameState.buildingMaterials;
+        cityLevelEl.textContent = gameState.cityLevel;
+        
+        if(gameState.currentQuestIndex < quests.length) {
+            const quest = quests[gameState.currentQuestIndex];
+            questTitleEl.textContent = quest.title;
+            const questProgressPercent = (gameState.questProgress / quest.amount) * 100;
+            questProgressEl.style.width = `${questProgressPercent}%`;
+        } else {
+            questTitleEl.textContent = "All Quests Completed!";
+            questProgressEl.style.width = '100%';
+        }
+    }
+
+    function renderCity() {
+        gameWorld.innerHTML = '';
+        gameState.cityLayout.forEach(building => renderBuilding(building));
+    }
+
+    function renderBuilding(building) {
+        const buildingEl = document.createElement('div');
+        buildingEl.className = 'placed-building';
+        buildingEl.style.backgroundImage = `url('${buildings[building.type].icon}')`;
+        buildingEl.style.left = `${building.x - 30}px`; // Center on cursor
+        buildingEl.style.top = `${building.y - 30}px`;
+        gameWorld.appendChild(buildingEl);
+    }
+    
+    function toggleMute() {
+        isMuted = !isMuted;
+        bgm.muted = isMuted;
+        muteBtn.textContent = isMuted ? '🔇' : '🔊';
+    }
+
+    function playSound(sound) { if (!isMuted) { sound.currentTime = 0; sound.play().catch(e=>console.log("Sound play failed")); } }
+
+    function toggleBuildMode() {
+        gameState.isBuildMode = !gameState.isBuildMode;
+        if (gameState.isBuildMode) {
+            gameWorld.classList.add('build-mode');
+            buildModeBtn.textContent = 'Finish Building';
+            openBuildMenu();
+        } else {
+            gameWorld.classList.remove('build-mode');
+            buildModeBtn.textContent = '🏗️ Build';
+            gameState.selectedBuilding = null;
+            document.getElementById('build-menu-modal').style.display = 'none';
+        }
+    }
+
+    function openBuildMenu() {
+        const buildingOptionsContainer = document.getElementById('building-options');
+        buildingOptionsContainer.innerHTML = '';
+        for (const key in buildings) {
+            const building = buildings[key];
+            const canAfford = gameState.buildingMaterials >= building.cost.materials && gameState.knowledgePoints >= building.cost.knowledge;
+            const isUnlocked = gameState.cityLevel >= building.unlocksAt;
+
+            const card = document.createElement('div');
+            card.classList.add('building-card');
+            if (!canAfford || !isUnlocked) {
+                card.classList.add('disabled');
+            } else {
+                card.onclick = () => { gameState.selectedBuilding = key; document.getElementById('build-menu-modal').style.display = 'none'; };
+            }
+            
+            card.innerHTML = `
+                <img src="${building.icon}" alt="${building.name}">
+                <h5>${building.name}</h5>
+                <p>🧱${building.cost.materials} | 💡${building.cost.knowledge}</p>
+                ${!isUnlocked ? `<p style="color:red;">Unlocks at Lv. ${building.unlocksAt}</p>` : ''}
+            `;
+            buildingOptionsContainer.appendChild(card);
+        }
+        document.getElementById('build-menu-modal').style.display = 'block';
+    }
+    
+    document.body.addEventListener('click', () => {
+        if(bgm.paused && !isMuted) bgm.play().catch(e => console.log("Audio couldn't play automatically."));
+    }, { once: true });
+
+    initGame();
+</script>
+</body>
+</html>
+
